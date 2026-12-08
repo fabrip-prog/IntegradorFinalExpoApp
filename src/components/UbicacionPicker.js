@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
 import MapView, { Marker } from 'react-native-maps';
 import CustomButton from './CustomButton';
 import {
-  obtenerDireccion,
+  obtenerLugar,
   obtenerUbicacionActual,
   pedirPermisoUbicacion,
 } from '../services/locationService';
 import { theme } from '../theme';
-import { REGION_INICIAL, regionDesdeUbicacion } from '../utils/mapa';
+import { ESTILO_MAPA, REGION_INICIAL, regionDesdeUbicacion } from '../utils/mapa';
 
 // Permite elegir dónde es la fiesta: tocando el mapa o con el GPS
 export default function UbicacionPicker({ valor, onCambiar, color = theme.colors.accent }) {
@@ -17,10 +18,10 @@ export default function UbicacionPicker({ valor, onCambiar, color = theme.colors
   const [mensaje, setMensaje] = useState('');
 
   async function elegirPunto(latitud, longitud) {
-    // Primero se marca el punto y después se completa la dirección
-    onCambiar({ latitud, longitud, direccion: '' });
-    const direccion = await obtenerDireccion(latitud, longitud);
-    onCambiar({ latitud, longitud, direccion });
+    // Primero se marca el punto y después se completan la dirección y la zona
+    onCambiar({ latitud, longitud, direccion: '', zona: null });
+    const { direccion, zona } = await obtenerLugar(latitud, longitud);
+    onCambiar({ latitud, longitud, direccion, zona });
   }
 
   function manejarToqueMapa(evento) {
@@ -52,6 +53,9 @@ export default function UbicacionPicker({ valor, onCambiar, color = theme.colors
     <View style={styles.contenedor}>
       <Text style={styles.ayuda}>Tocá el mapa para marcar dónde es la fiesta.</Text>
       <MapView
+        customMapStyle={ESTILO_MAPA}
+        userInterfaceStyle="dark"
+        toolbarEnabled={false}
         ref={mapaRef}
         style={styles.mapa}
         initialRegion={valor ? regionDesdeUbicacion(valor) : REGION_INICIAL}
@@ -67,7 +71,7 @@ export default function UbicacionPicker({ valor, onCambiar, color = theme.colors
 
       {valor ? (
         <Text style={styles.direccion}>
-          📍 {valor.direccion || 'Ubicación marcada (sin dirección disponible)'}
+          {valor.direccion || 'Ubicación marcada (sin dirección disponible)'}
         </Text>
       ) : (
         <Text style={styles.sinUbicacion}>Todavía no marcaste una ubicación.</Text>
@@ -98,7 +102,7 @@ const styles = StyleSheet.create({
   },
   mapa: {
     height: 220,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     overflow: 'hidden',
   },
   direccion: {

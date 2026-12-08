@@ -1,25 +1,27 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
 import CustomButton from './CustomButton';
+import FechaHoraPicker from './FechaHoraPicker';
 import FormInput from './FormInput';
 import { theme } from '../theme';
+import { fechaATexto, parsearFechaCorta } from '../utils/fechas';
 
-export default function PreventaItemForm({
-  item,
-  index,
-  onChange,
-  onQuitar,
-  errores = {},
-}) {
+// Inicio y fin se guardan como texto "DD/MM/AAAA HH:MM" (las preventas viejas tienen "DD/MM HH:MM")
+export default function PreventaItemForm({ item, index, onChange, onQuitar, errores = {}, fechaFiesta }) {
+  const anio = fechaFiesta instanceof Date ? fechaFiesta.getFullYear() : undefined;
+  const inicio = parsearFechaCorta(item.inicio, anio);
+  const fin = parsearFechaCorta(item.fin, anio);
+
+  // Sugerencias al abrir: el inicio arranca ahora y el fin, el día de la fiesta
+  const ahora = new Date();
+  ahora.setMinutes(Math.ceil(ahora.getMinutes() / 15) * 15, 0, 0);
+  const finSugerido = fechaFiesta instanceof Date ? fechaFiesta : undefined;
+
   return (
     <View style={styles.tarjeta}>
       <View style={styles.filaEncabezado}>
         <Text style={styles.titulo}>Preventa #{index + 1}</Text>
-        <CustomButton
-          titulo="Quitar"
-          variante="peligro"
-          onPress={onQuitar}
-          style={styles.botonQuitar}
-        />
+        <CustomButton titulo="Quitar" variante="peligro" onPress={onQuitar} style={styles.botonQuitar} />
       </View>
 
       <FormInput
@@ -39,39 +41,39 @@ export default function PreventaItemForm({
         error={errores.precio}
       />
 
-      <View style={styles.filaFechas}>
-        <View style={styles.columnaFecha}>
-          <FormInput
-            etiqueta="Inicio"
-            value={item.inicio}
-            onChangeText={(val) => onChange('inicio', val)}
-            placeholder="DD/MM HH:MM"
-            autoCapitalize="none"
-            error={errores.inicio}
-          />
-        </View>
-        <View style={styles.espaciador} />
-        <View style={styles.columnaFecha}>
-          <FormInput
-            etiqueta="Fin"
-            value={item.fin}
-            onChangeText={(val) => onChange('fin', val)}
-            placeholder="DD/MM HH:MM"
-            autoCapitalize="none"
-            error={errores.fin}
-          />
-        </View>
-      </View>
+      <FechaHoraPicker
+        etiqueta="Empieza a venderse"
+        titulo="¿Cuándo empieza esta preventa?"
+        placeholder="Elegí inicio"
+        valor={inicio}
+        valorPorDefecto={ahora}
+        conAnio={false}
+        ayuda={null}
+        permitirPasado
+        onCambiar={(fecha) => onChange('inicio', fechaATexto(fecha))}
+        error={errores.inicio}
+      />
+      <FechaHoraPicker
+        etiqueta="Termina"
+        titulo="¿Cuándo termina esta preventa?"
+        placeholder="Elegí fin"
+        valor={fin}
+        valorPorDefecto={inicio || finSugerido}
+        conAnio={false}
+        ayuda="Tiene que terminar antes de que empiece la fiesta."
+        onCambiar={(fecha) => onChange('fin', fechaATexto(fecha))}
+        error={errores.fin}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   tarjeta: {
-    backgroundColor: '#16161D',
-    borderColor: '#2A2A35',
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.borderStrong,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     padding: 16,
     marginBottom: 16,
   },
@@ -90,15 +92,5 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 12,
     marginVertical: 0,
-  },
-  filaFechas: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  columnaFecha: {
-    flex: 1,
-  },
-  espaciador: {
-    width: 12,
   },
 });

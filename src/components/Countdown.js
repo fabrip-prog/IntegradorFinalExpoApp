@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
 import { theme } from '../theme';
 import { tiempoRestante } from '../utils/fechas';
 
@@ -27,7 +28,7 @@ export default function Countdown({ fecha, color = theme.colors.accent }) {
   return (
     <View style={styles.fila}>
       {bloques.map((bloque) => (
-        <View key={bloque.etiqueta} style={[styles.bloque, { borderColor: color }]}>
+        <View key={bloque.etiqueta} style={styles.bloque}>
           <Text style={[styles.numero, { color }]}>{String(bloque.valor).padStart(2, '0')}</Text>
           <Text style={styles.etiqueta}>{bloque.etiqueta}</Text>
         </View>
@@ -45,19 +46,18 @@ const styles = StyleSheet.create({
   bloque: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
+    paddingVertical: 12,
+    borderRadius: theme.radius.md,
     backgroundColor: theme.colors.card,
   },
   numero: {
     fontSize: 26,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   etiqueta: {
     color: theme.colors.secondary,
-    fontSize: 11,
-    textTransform: 'uppercase',
+    fontSize: 12,
+    fontWeight: '500',
     marginTop: 2,
   },
   terminada: {

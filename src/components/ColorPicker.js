@@ -1,22 +1,23 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { COLORES_FIESTA, colorDeFiesta, theme } from '../theme';
 
-// Colores neón de FiestaWeb
-export const COLORES_FIESTA = ['#39FF14', '#FF00FF', '#00FFFF', '#FFD700', '#FF4500', '#8A2BE2'];
+export { COLORES_FIESTA };
 
 export default function ColorPicker({ valor, onCambiar }) {
+  const actual = colorDeFiesta(valor);
   return (
     <View style={styles.fila}>
       {COLORES_FIESTA.map((color) => (
         <Pressable
           key={color}
           onPress={() => onCambiar(color)}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: actual === color }}
           accessibilityLabel={`Color ${color}`}
-          style={[
-            styles.circulo,
-            { backgroundColor: color },
-            valor === color && styles.seleccionado,
-          ]}
-        />
+          style={[styles.aro, actual === color && styles.seleccionado]}
+        >
+          <View style={[styles.circulo, { backgroundColor: color }]} />
+        </Pressable>
       ))}
     </View>
   );
@@ -26,17 +27,24 @@ const styles = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: 10,
     marginBottom: 14,
   },
-  circulo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 3,
+  aro: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 2,
     borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circulo: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
   },
   seleccionado: {
-    borderColor: '#FFFFFF',
+    borderColor: theme.colors.text,
   },
 });

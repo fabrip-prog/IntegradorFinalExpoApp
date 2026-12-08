@@ -1,20 +1,26 @@
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
+import { useDialogo } from '../context/DialogoContext';
 import { theme } from '../theme';
 
 export default function RrppCard({ rrpp, nombreFiesta }) {
+  const { avisar } = useDialogo();
   if (!rrpp) return null;
 
   function abrirWhatsApp() {
     const telefonoLimpio = String(rrpp.telefono || '').replace(/\D/g, '');
     if (telefonoLimpio.length < 10 || telefonoLimpio.length > 15) {
-      Alert.alert('Teléfono inválido', 'Este vendedor no tiene un número de WhatsApp válido.');
+      avisar({ titulo: 'Teléfono inválido', mensaje: 'Este vendedor no tiene un número de WhatsApp válido.' });
       return;
     }
     const textoMensaje = `Hola ${rrpp.nombre || ''}! Quiero entradas para ${nombreFiesta || 'la fiesta'}`;
     const url = `https://wa.me/${telefonoLimpio}?text=${encodeURIComponent(textoMensaje)}`;
 
     Linking.openURL(url).catch(() => {
-      Alert.alert('No se pudo abrir WhatsApp', 'Revisá que haya una aplicación disponible para abrir el enlace.');
+      avisar({
+        titulo: 'No se pudo abrir WhatsApp',
+        mensaje: 'Revisá que haya una aplicación disponible para abrir el enlace.',
+      });
     });
   }
 
@@ -26,7 +32,7 @@ export default function RrppCard({ rrpp, nombreFiesta }) {
         </Text>
         {Boolean(rrpp.zona) && (
           <Text style={styles.zona} numberOfLines={1}>
-            📍 {rrpp.zona}
+            {rrpp.zona}
           </Text>
         )}
       </View>
@@ -47,9 +53,9 @@ export default function RrppCard({ rrpp, nombreFiesta }) {
 const styles = StyleSheet.create({
   tarjeta: {
     backgroundColor: theme.colors.card,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
-    borderColor: '#262630',
+    borderColor: theme.colors.border,
     padding: 16,
     marginBottom: 10,
     flexDirection: 'row',
@@ -71,7 +77,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   botonWhatsapp: {
-    backgroundColor: '#25D366',
+    backgroundColor: theme.colors.accent,
     borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -82,7 +88,7 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   textoBoton: {
-    color: '#0B0B0F',
+    color: theme.colors.onAccent,
     fontSize: 14,
     fontWeight: 'bold',
   },

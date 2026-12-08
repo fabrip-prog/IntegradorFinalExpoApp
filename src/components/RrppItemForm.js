@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
 import CustomButton from './CustomButton';
 import FormInput from './FormInput';
 import { theme } from '../theme';
@@ -52,10 +53,10 @@ export default function RrppItemForm({
 
 const styles = StyleSheet.create({
   tarjeta: {
-    backgroundColor: '#16161D',
-    borderColor: '#2A2A35',
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.borderStrong,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     padding: 16,
     marginBottom: 16,
   },

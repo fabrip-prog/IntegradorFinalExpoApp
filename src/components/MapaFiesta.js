@@ -1,18 +1,23 @@
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Linking, StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
+import MapView from 'react-native-maps';
+import PinFiesta from './PinFiesta';
 import CustomButton from './CustomButton';
+import { useDialogo } from '../context/DialogoContext';
 import { theme } from '../theme';
-import { linkComoLlegar, regionDesdeUbicacion } from '../utils/mapa';
+import { ESTILO_MAPA, linkComoLlegar, regionDesdeUbicacion } from '../utils/mapa';
 
 // Mapa chico, de solo lectura, para el detalle de la fiesta
 export default function MapaFiesta({ ubicacion, color = theme.colors.accent, nombre }) {
+  const { avisar } = useDialogo();
+
   if (!ubicacion) {
     return <Text style={styles.vacio}>Sin ubicación cargada.</Text>;
   }
 
   function abrirComoLlegar() {
     Linking.openURL(linkComoLlegar(ubicacion)).catch(() => {
-      Alert.alert('No se pudo abrir el mapa', 'Probá de nuevo más tarde.');
+      avisar({ titulo: 'No se pudo abrir el mapa', mensaje: 'Probá de nuevo más tarde.' });
     });
   }
 
@@ -26,15 +31,20 @@ export default function MapaFiesta({ ubicacion, color = theme.colors.accent, nom
           zoomEnabled={false}
           rotateEnabled={false}
           pitchEnabled={false}
+          customMapStyle={ESTILO_MAPA}
+          userInterfaceStyle="dark"
+          toolbarEnabled={false}
+          showsPointsOfInterest={false}
         >
-          <Marker
+          <PinFiesta
             coordinate={{ latitude: ubicacion.latitud, longitude: ubicacion.longitud }}
-            pinColor={color}
-            title={nombre}
+            color={color}
+            elegido
+            accessibilityLabel={nombre}
           />
         </MapView>
       </View>
-      {ubicacion.direccion ? <Text style={styles.direccion}>📍 {ubicacion.direccion}</Text> : null}
+      {ubicacion.direccion ? <Text style={styles.direccion}>{ubicacion.direccion}</Text> : null}
       <CustomButton titulo="Cómo llegar" variante="secundario" onPress={abrirComoLlegar} />
     </View>
   );
@@ -42,7 +52,7 @@ export default function MapaFiesta({ ubicacion, color = theme.colors.accent, nom
 
 const styles = StyleSheet.create({
   marco: {
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     overflow: 'hidden',
   },
   mapa: {

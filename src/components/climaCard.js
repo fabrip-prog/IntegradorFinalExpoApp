@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
 import CustomButton from './CustomButton';
 import { DIAS_MAXIMOS_PRONOSTICO, obtenerPronostico } from '../services/climaService';
 import { theme } from '../theme';
@@ -98,10 +99,10 @@ export default function ClimaCard({ ubicacion, fecha }) {
 const styles = StyleSheet.create({
   tarjeta: {
     backgroundColor: theme.colors.card,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#262630',
+    borderColor: theme.colors.border,
   },
   fila: {
     flexDirection: 'row',
@@ -130,7 +131,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   paraguas: {
-    color: '#00FFFF',
+    color: theme.colors.mint,
     fontWeight: 'bold',
     marginTop: 12,
   },

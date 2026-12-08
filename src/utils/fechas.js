@@ -117,7 +117,7 @@ export function tiempoRestante(date) {
  * @param {number} [anioReferencia]
  * @returns {Date|null}
  */
-function parsearFechaCorta(texto, anioReferencia = new Date().getFullYear()) {
+export function parsearFechaCorta(texto, anioReferencia = new Date().getFullYear()) {
   if (!texto) return null;
   const str = String(texto).trim();
 
@@ -164,4 +164,15 @@ export function preventaVencida(fechaFinTexto, anioOFechaReferencia) {
   if (!fechaFin) return false;
 
   return fechaFin.getTime() < Date.now();
+}
+
+/**
+ * Texto corto para mostrar en pantalla: "DD/MM HH:MM".
+ * Acepta un Date o un texto guardado ("DD/MM HH:MM" o "DD/MM/AAAA HH:MM").
+ */
+export function fechaCortaATexto(valor, anioReferencia) {
+  const d = valor instanceof Date ? valor : parsearFechaCorta(valor, anioReferencia);
+  if (!d) return valor ? String(valor) : '';
+  const dosCifras = (n) => String(n).padStart(2, '0');
+  return `${dosCifras(d.getDate())}/${dosCifras(d.getMonth() + 1)} ${dosCifras(d.getHours())}:${dosCifras(d.getMinutes())}`;
 }

@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
 import { theme } from '../theme';
-import { preventaVencida } from '../utils/fechas';
+import { fechaCortaATexto, preventaVencida } from '../utils/fechas';
 import { formatearPrecio } from '../utils/moneda';
 
 export default function PreventaCard({ preventa, fechaFiesta }) {
@@ -9,13 +10,16 @@ export default function PreventaCard({ preventa, fechaFiesta }) {
   const vencida = preventaVencida(preventa.fin, fechaFiesta);
   const precioTexto = formatearPrecio(preventa.precio);
 
+  const anio = fechaFiesta instanceof Date ? fechaFiesta.getFullYear() : undefined;
+  const inicio = fechaCortaATexto(preventa.inicio, anio);
+  const fin = fechaCortaATexto(preventa.fin, anio);
   let fechasTexto = '';
-  if (preventa.inicio && preventa.fin) {
-    fechasTexto = `${preventa.inicio} a ${preventa.fin}`;
-  } else if (preventa.fin) {
-    fechasTexto = `Hasta ${preventa.fin}`;
-  } else if (preventa.inicio) {
-    fechasTexto = `Desde ${preventa.inicio}`;
+  if (inicio && fin) {
+    fechasTexto = `${inicio} a ${fin}`;
+  } else if (fin) {
+    fechasTexto = `Hasta ${fin}`;
+  } else if (inicio) {
+    fechasTexto = `Desde ${inicio}`;
   }
 
   return (
@@ -29,7 +33,7 @@ export default function PreventaCard({ preventa, fechaFiesta }) {
 
       <View style={styles.filaInferior}>
         {Boolean(fechasTexto) && (
-          <Text style={styles.fechas}>📅 {fechasTexto}</Text>
+          <Text style={styles.fechas}>{fechasTexto}</Text>
         )}
         {vencida ? (
           <View style={styles.badgeVencida}>
@@ -48,15 +52,15 @@ export default function PreventaCard({ preventa, fechaFiesta }) {
 const styles = StyleSheet.create({
   tarjeta: {
     backgroundColor: theme.colors.card,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
-    borderColor: '#262630',
+    borderColor: theme.colors.border,
     padding: 16,
     marginBottom: 10,
   },
   tarjetaVencida: {
     opacity: 0.75,
-    borderColor: '#3D2024',
+    borderColor: theme.colors.errorBorder,
   },
   filaSuperior: {
     flexDirection: 'row',
@@ -87,7 +91,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   badgeVencida: {
-    backgroundColor: '#35181C',
+    backgroundColor: theme.colors.errorSoft,
     borderColor: theme.colors.error,
     borderWidth: 1,
     paddingHorizontal: 8,
@@ -100,15 +104,15 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   badgeDisponible: {
-    backgroundColor: '#162816',
-    borderColor: '#22C55E',
+    backgroundColor: theme.colors.mintSoft,
+    borderColor: theme.colors.mint,
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   textoDisponible: {
-    color: '#22C55E',
+    color: theme.colors.mint,
     fontSize: 11,
     fontWeight: 'bold',
   },

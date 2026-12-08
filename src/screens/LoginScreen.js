@@ -1,23 +1,23 @@
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Tipografia';
+import Aparecer from '../components/Aparecer';
 import CustomButton from '../components/CustomButton';
+import FondoDegradado from '../components/FondoDegradado';
 import FormInput from '../components/FormInput';
-import { iniciarSesion, traducirErrorAuth } from '../services/authService';
+import Marca from '../components/Marca';
+import { useDialogo } from '../context/DialogoContext';
+import { iniciarSesion, recuperarContrasena, traducirErrorAuth } from '../services/authService';
 import { theme } from '../theme';
 
 export default function LoginScreen({ navigation }) {
+  const { avisar } = useDialogo();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [recuperando, setRecuperando] = useState(false);
 
   function validar() {
     const nuevosErrores = {};
@@ -40,43 +40,92 @@ export default function LoginScreen({ navigation }) {
     }
   }
 
+  async function olvideMiContrasena() {
+    setErrorGeneral('');
+    if (!email.includes('@')) {
+      setErrores({ email: 'Escribí tu email y tocá de nuevo "¿Olvidaste tu contraseña?".' });
+      return;
+    }
+    setRecuperando(true);
+    try {
+      await recuperarContrasena(email);
+    } catch (error) {
+      // Si el email no existe no lo decimos, para no revelar qué cuentas hay
+      if (error.code !== 'auth/user-not-found') {
+        setErrorGeneral(traducirErrorAuth(error.code));
+        setRecuperando(false);
+        return;
+      }
+    }
+    setRecuperando(false);
+    avisar({
+      tipo: 'exito',
+      titulo: 'Revisá tu email',
+      mensaje: `Si ${email.trim()} tiene una cuenta, te mandamos un link para elegir una contraseña nueva. Mirá también en spam.`,
+    });
+  }
+
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FondoDegradado />
       <ScrollView contentContainerStyle={styles.contenedor} keyboardShouldPersistTaps="handled">
-        <Text style={styles.titulo}>FiestaApp</Text>
-        <Text style={styles.subtitulo}>Ingresá para gestionar tus fiestas</Text>
+        <Aparecer>
+          <Marca tamano={76} />
+          <Text style={styles.subtitulo}>Las fiestas de tu zona, en un solo lugar</Text>
+        </Aparecer>
 
-        <FormInput
-          etiqueta="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="tu@email.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          error={errores.email}
-        />
-        <FormInput
-          etiqueta="Contraseña"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="••••••"
-          secureTextEntry
-          autoCapitalize="none"
-          error={errores.password}
-        />
+        <Aparecer retraso={120}>
+          <FormInput
+            etiqueta="Email"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="tu@email.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            error={errores.email}
+          />
+          <FormInput
+            etiqueta="Contraseña"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="••••••"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
+            error={errores.password}
+            onSubmitEditing={manejarLogin}
+            returnKeyType="go"
+          />
 
-        {errorGeneral ? <Text style={styles.errorGeneral}>{errorGeneral}</Text> : null}
+          <Pressable
+            onPress={olvideMiContrasena}
+            disabled={recuperando}
+            style={styles.olvide}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <Text style={styles.olvideTexto}>{recuperando ? 'Enviando…' : '¿Olvidaste tu contraseña?'}</Text>
+          </Pressable>
 
-        <CustomButton titulo="Ingresar" onPress={manejarLogin} cargando={cargando} />
+          {errorGeneral ? (
+            <Text style={styles.errorGeneral} accessibilityLiveRegion="polite">
+              {errorGeneral}
+            </Text>
+          ) : null}
 
-        <Pressable onPress={() => navigation.navigate('Registro')} style={styles.link}>
-          <Text style={styles.linkTexto}>
-            ¿No tenés cuenta? <Text style={styles.linkDestacado}>Registrate</Text>
-          </Text>
-        </Pressable>
+          <CustomButton titulo="Ingresar" onPress={manejarLogin} cargando={cargando} />
+        </Aparecer>
+
+        <View style={styles.pie}>
+          <Pressable onPress={() => navigation.navigate('Registro')} style={styles.link} accessibilityRole="link" hitSlop={8}>
+            <Text style={styles.linkTexto}>
+              ¿No tenés cuenta? <Text style={styles.linkDestacado}>Registrate</Text>
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -91,29 +140,36 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
-  },
-  titulo: {
-    fontSize: 40,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: theme.colors.accent,
-    textAlign: 'center',
-    textTransform: 'uppercase',
+    paddingTop: 72,
   },
   subtitulo: {
+    ...theme.type.cuerpo,
     color: theme.colors.secondary,
     textAlign: 'center',
     marginTop: 6,
-    marginBottom: 32,
+    marginBottom: 36,
+  },
+  olvide: {
+    alignSelf: 'flex-end',
+    marginTop: -4,
+    marginBottom: 12,
+  },
+  olvideTexto: {
+    color: theme.colors.accent,
+    fontSize: 14,
+    fontWeight: '600',
   },
   errorGeneral: {
     color: theme.colors.error,
     textAlign: 'center',
     marginBottom: 8,
   },
+  pie: {
+    marginTop: 20,
+  },
   link: {
-    marginTop: 16,
     alignItems: 'center',
+    paddingVertical: 8,
   },
   linkTexto: {
     color: theme.colors.secondary,

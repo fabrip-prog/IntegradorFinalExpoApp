@@ -1,169 +1,223 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../theme';
+import { useRef } from 'react';
+import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Text } from './Tipografia';
+import Icono from './Icono';
+import { colorDeFiesta, fondoDeFiesta, theme } from '../theme';
 import { diasQueFaltan, formatearFecha } from '../utils/fechas';
 
-export default function FiestaCard({ fiesta, onPress }) {
+// Tarjeta de fiesta: arriba una franja con el color de la fiesta (o su flyer) y la hora en grande,
+// abajo el nombre, la zona y las pastillas de estado.
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+export default function FiestaCard({ fiesta, onPress, nueva = false }) {
+  const escala = useRef(new Animated.Value(1)).current;
   if (!fiesta) return null;
 
-  const colorFiesta = fiesta.color || theme.colors.accent;
+  const animar = (valor) =>
+    Animated.spring(escala, { toValue: valor, useNativeDriver: true, speed: 40, bounciness: 5 }).start();
+
+  const color = colorDeFiesta(fiesta.color);
   const dias = diasQueFaltan(fiesta.fecha);
+  const esFinalizada = dias < 0;
 
-  let textoDias = '';
-  let esFinalizada = false;
+  let textoDias;
+  if (esFinalizada) textoDias = 'Finalizada';
+  else if (dias === 0) textoDias = 'Hoy';
+  else if (dias === 1) textoDias = 'Mañana';
+  else textoDias = `En ${dias} días`;
 
-  if (dias < 0) {
-    textoDias = 'Finalizada';
-    esFinalizada = true;
-  } else if (dias === 0) {
-    textoDias = 'Hoy';
-  } else if (dias === 1) {
-    textoDias = 'Falta 1 día';
-  } else {
-    textoDias = `Faltan ${dias} días`;
-  }
-
+  // formatearFecha devuelve "sáb 25/12 23:30": separamos el día de la hora
   const fechaTexto = formatearFecha(fiesta.fecha);
+  const partes = fechaTexto.split(' ');
+  const hora = partes.length > 2 ? partes.pop() : '';
+  const dia = partes.join(' ');
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.tarjeta,
-        pressed && styles.presionado,
-      ]}
+      onPressIn={() => animar(0.98)}
+      onPressOut={() => animar(1)}
+      accessibilityRole="button"
+      accessibilityLabel={`${fiesta.nombre}, ${fechaTexto}${fiesta.zona ? `, ${fiesta.zona}` : ''}. ${textoDias}`}
+      style={[styles.tarjeta, { transform: [{ scale: escala }] }]}
     >
-      <View style={[styles.franjaColor, { backgroundColor: colorFiesta }]} />
-      {fiesta.imagenUri ? (
-        <Image source={{ uri: fiesta.imagenUri }} style={styles.miniatura} />
-      ) : null}
-      <View style={styles.contenido}>
-        <View style={styles.filaSuperior}>
-          <Text style={styles.nombre} numberOfLines={1}>
-            {fiesta.nombre}
-          </Text>
-          {fiesta.destacada && (
-            <View style={styles.badgeDestacada}>
-              <Text style={styles.textoDestacada}>Destacada</Text>
-            </View>
-          )}
-        </View>
-
-        {Boolean(fiesta.tematica) && (
-          <Text style={styles.tematica} numberOfLines={1}>
-            {fiesta.tematica}
-          </Text>
-        )}
-
-        <View style={styles.filaInferior}>
-          <Text style={styles.fecha}>{fechaTexto}</Text>
-          <View
-            style={[
-              styles.badgeEstado,
-              esFinalizada ? styles.badgeFinalizada : styles.badgePendiente,
-            ]}
-          >
-            <Text
-              style={[
-                styles.textoEstado,
-                esFinalizada ? styles.textoFinalizada : styles.textoPendiente,
-              ]}
-            >
-              {textoDias}
-            </Text>
+      <View style={[styles.franja, { backgroundColor: fondoDeFiesta(fiesta.color) }]}>
+        {fiesta.imagenUri ? (
+          <>
+            <Image source={{ uri: fiesta.imagenUri }} style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+            <LinearGradient
+              colors={[theme.colors.background + '59', theme.colors.background + 'D9']}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : (
+          <View style={styles.ondas} pointerEvents="none">
+            <LinearGradient
+              colors={[color + '00', color + '1F']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            {[96, 66, 36].map((r) => (
+              <View
+                key={r}
+                style={[styles.onda, { width: r * 2, height: r * 2, borderRadius: r, right: -r, bottom: -r, borderColor: color + '40' }]}
+              />
+            ))}
           </View>
+        )}
+        <View style={styles.filaFranja}>
+          {fiesta.tematica ? (
+            <View style={styles.pastillaOscura}>
+              <Text style={styles.pastillaOscuraTexto} numberOfLines={1}>{fiesta.tematica}</Text>
+            </View>
+          ) : <View />}
+          {fiesta.destacada ? (
+            <View style={styles.pastillaOscura}>
+              <Icono nombre="star" tamano={13} color={color} />
+              <Text style={[styles.pastillaOscuraTexto, { color }]}>Destacada</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={[styles.hora, { color: fiesta.imagenUri ? theme.colors.text : color }]}>{hora}</Text>
+      </View>
+
+      <View style={styles.contenido}>
+        <Text style={styles.nombre} numberOfLines={2}>{fiesta.nombre}</Text>
+        <View style={styles.filaDato}>
+          <Icono nombre="calendar-outline" tamano={15} color={theme.colors.secondary} />
+          <Text style={styles.dato} numberOfLines={1}>
+            {dia}
+            {fiesta.zona ? ` · ${fiesta.zona}` : ''}
+          </Text>
+        </View>
+        <View style={styles.pastillas}>
+          <View style={[styles.pastilla, esFinalizada ? styles.pastillaError : styles.pastillaNeutra]}>
+            <Text style={[styles.pastillaTexto, esFinalizada && styles.pastillaTextoError]}>{textoDias}</Text>
+          </View>
+          {nueva ? (
+            <View style={[styles.pastilla, styles.pastillaMenta]}>
+              <Text style={[styles.pastillaTexto, styles.pastillaTextoMenta]}>Nueva</Text>
+            </View>
+          ) : null}
+          {fiesta.publicada === false ? (
+            <View style={[styles.pastilla, styles.pastillaContorno]}>
+              <Text style={styles.pastillaTexto}>Borrador</Text>
+            </View>
+          ) : null}
         </View>
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   tarjeta: {
     backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    marginBottom: 12,
-    flexDirection: 'row',
+    borderRadius: theme.radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.borderStrong,
+    marginBottom: 14,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#262630',
   },
-  presionado: {
-    opacity: 0.8,
-    transform: [{ scale: 0.99 }],
+  franja: {
+    height: 104,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
   },
-  franjaColor: {
-    width: 6,
+  ondas: {
+    ...StyleSheet.absoluteFillObject,
   },
-  miniatura: {
-    width: 72,
-    alignSelf: 'stretch',
-    backgroundColor: '#262630',
+  onda: {
+    position: 'absolute',
+    borderWidth: 1.5,
   },
-  contenido: {
-    flex: 1,
-    padding: 16,
+  filaFranja: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
   },
-  filaSuperior: {
+  pastillaOscura: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
+    gap: 5,
+    height: 26,
+    paddingHorizontal: 12,
+    borderRadius: 13,
+    backgroundColor: theme.colors.background,
+    maxWidth: '70%',
+  },
+  pastillaOscuraTexto: {
+    color: theme.colors.text,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  hora: {
+    fontSize: 34,
+    lineHeight: 36,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+  },
+  contenido: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 16,
+    gap: 6,
   },
   nombre: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: 'bold',
-    flex: 1,
-    marginRight: 8,
+    lineHeight: 23,
+    fontWeight: '700',
   },
-  badgeDestacada: {
-    backgroundColor: '#39FF1420',
-    borderColor: theme.colors.accent,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  textoDestacada: {
-    color: theme.colors.accent,
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  tematica: {
-    color: theme.colors.secondary,
-    fontSize: 14,
-    marginBottom: 12,
-  },
-  filaInferior: {
+  filaDato: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 6,
+  },
+  dato: {
+    color: theme.colors.secondary,
+    fontSize: 14,
+    flex: 1,
+  },
+  pastillas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
     marginTop: 4,
   },
-  fecha: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: '500',
+  pastilla: {
+    height: 26,
+    paddingHorizontal: 10,
+    borderRadius: 13,
+    justifyContent: 'center',
   },
-  badgeEstado: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+  pastillaNeutra: {
+    backgroundColor: theme.colors.surface2,
   },
-  badgePendiente: {
-    backgroundColor: '#1E293B',
+  pastillaError: {
+    backgroundColor: theme.colors.errorSoft,
   },
-  badgeFinalizada: {
-    backgroundColor: '#2A181A',
+  pastillaMenta: {
+    backgroundColor: theme.colors.mintSoft,
   },
-  textoEstado: {
-    fontSize: 12,
+  pastillaContorno: {
+    borderWidth: 1,
+    borderColor: theme.colors.borderStrong,
+  },
+  pastillaTexto: {
+    color: theme.colors.textSoft,
+    fontSize: 13,
     fontWeight: '600',
   },
-  textoPendiente: {
-    color: theme.colors.accent,
-  },
-  textoFinalizada: {
+  pastillaTextoError: {
     color: theme.colors.error,
+  },
+  pastillaTextoMenta: {
+    color: theme.colors.mint,
   },
 });

@@ -1,14 +1,15 @@
 import { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import CustomButton from '../components/CustomButton';
+import Aparecer from '../components/Aparecer';
+import EstadoVacio from '../components/EstadoVacio';
+import { ListaSkeleton } from '../components/Skeleton';
 import FiestaCard from '../components/FiestaCard';
 import { useAuth } from '../context/AuthContext';
 import { obtenerFiestasDeUsuario } from '../services/fiestaService';
@@ -61,9 +62,8 @@ export default function FiestaListScreen({ navigation }) {
   // Estado: Cargando
   if (cargando && !refrescando) {
     return (
-      <View style={styles.pantallaCentrada}>
-        <ActivityIndicator size="large" color={theme.colors.accent} />
-        <Text style={styles.textoCargando}>Cargando fiestas...</Text>
+      <View style={[styles.contenedor, styles.lista]}>
+        <ListaSkeleton cantidad={4} />
       </View>
     );
   }
@@ -72,11 +72,12 @@ export default function FiestaListScreen({ navigation }) {
   if (error && !refrescando && fiestas.length === 0) {
     return (
       <View style={styles.pantallaCentrada}>
-        <Text style={styles.textoError}>{error}</Text>
-        <CustomButton
-          titulo="Reintentar"
-          onPress={() => cargarFiestas(true)}
-          style={styles.botonReintentar}
+        <EstadoVacio
+          icono="cloud-offline-outline"
+          titulo="No pudimos cargar tus fiestas"
+          texto={error}
+          accion="Reintentar"
+          onAccion={() => cargarFiestas(true)}
         />
       </View>
     );
@@ -88,19 +89,25 @@ export default function FiestaListScreen({ navigation }) {
         <CustomButton
           titulo="+ Nueva fiesta"
           onPress={() => navigation.navigate('FiestaForm')}
+          style={styles.botonNueva}
+        />
+        <CustomButton
+          titulo="Mi panel"
+          variante="secundario"
+          onPress={() => navigation.navigate('Panel')}
         />
       </View>
 
       <FlatList
         data={fiestas}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <FiestaCard
-            fiesta={item}
-            onPress={() =>
-              navigation.navigate('FiestaDetail', { fiestaId: item.id })
-            }
-          />
+        renderItem={({ item, index }) => (
+          <Aparecer retraso={index * 60}>
+            <FiestaCard
+              fiesta={item}
+              onPress={() => navigation.navigate('FiestaDetail', { fiestaId: item.id })}
+            />
+          </Aparecer>
         )}
         refreshControl={
           <RefreshControl
@@ -114,13 +121,13 @@ export default function FiestaListScreen({ navigation }) {
           fiestas.length === 0 ? styles.contenedorVacio : styles.lista
         }
         ListEmptyComponent={
-          <View style={styles.cajaVacia}>
-            <Text style={styles.iconoVacio}>🎉</Text>
-            <Text style={styles.tituloVacio}>No tenés fiestas creadas todavía</Text>
-            <Text style={styles.subtituloVacio}>
-              Tocá el botón superior "+ Nueva fiesta" para crear y gestionar tu primer evento.
-            </Text>
-          </View>
+          <EstadoVacio
+            icono="sparkles-outline"
+            titulo="Todavía no creaste fiestas"
+            texto="Cargá la primera y publicala para que aparezca en el calendario de tu zona."
+            accion="Crear mi primera fiesta"
+            onAccion={() => navigation.navigate('FiestaForm')}
+          />
         }
       />
     </View>
@@ -153,7 +160,12 @@ const styles = StyleSheet.create({
   botonReintentar: {
     minWidth: 160,
   },
+  botonNueva: {
+    flex: 1,
+  },
   barraAcciones: {
+    flexDirection: 'row',
+    gap: 10,
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 4,

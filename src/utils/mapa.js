@@ -46,3 +46,23 @@ export function regionQueContiene(ubicaciones) {
 export function linkComoLlegar(ubicacion) {
   return `https://www.google.com/maps/search/?api=1&query=${ubicacion.latitud},${ubicacion.longitud}`;
 }
+
+/**
+ * Estilo de Google Maps (Android) con los colores de la app: azul noche,
+ * calles apenas marcadas y sin puntos de interés que compitan con las fiestas.
+ */
+export const ESTILO_MAPA = [
+  { elementType: 'geometry', stylers: [{ color: '#131A29' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#7D89A3' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#0F1522' }] },
+  { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#2E3852' }] },
+  { featureType: 'administrative.locality', elementType: 'labels.text.fill', stylers: [{ color: '#C9D1E3' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#16222F' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#232C42' }] },
+  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#2C3751' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0B1220' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#3D4A66' }] },
+];

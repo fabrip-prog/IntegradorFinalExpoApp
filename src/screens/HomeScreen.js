@@ -1,28 +1,20 @@
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  ImageBackground,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, ImageBackground, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Tipografia';
 import { useFocusEffect } from '@react-navigation/native';
 import Countdown from '../components/Countdown';
 import CustomButton from '../components/CustomButton';
 import FiestaCard from '../components/FiestaCard';
+import { BloqueSkeleton } from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { obtenerFiestasDeUsuario } from '../services/fiestaService';
-import { theme } from '../theme';
+import { colorDeFiesta, theme } from '../theme';
 import { mensajeErrorFiesta } from '../utils/errores';
 import { formatearFecha } from '../utils/fechas';
 import { resumirFiestas } from '../utils/resumenFiestas';
 
 export default function HomeScreen({ navigation }) {
-  const { usuario } = useAuth();
+  const { usuario, perfil } = useAuth();
 
   const [fiestas, setFiestas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -54,8 +46,9 @@ export default function HomeScreen({ navigation }) {
 
   if (cargando) {
     return (
-      <View style={styles.centrado}>
-        <ActivityIndicator size="large" color={theme.colors.accent} />
+      <View style={[styles.flex, styles.contenedor]}>
+        <BloqueSkeleton style={styles.skeletonResumen} />
+        <BloqueSkeleton style={styles.skeletonHero} />
       </View>
     );
   }
@@ -70,7 +63,8 @@ export default function HomeScreen({ navigation }) {
   }
 
   const { proxima, destacadas, cantidadProximas, cantidadFinalizadas } = resumirFiestas(fiestas);
-  const colorProxima = proxima?.color || theme.colors.accent;
+  const colorProxima = colorDeFiesta(proxima?.color);
+  const vistasTotales = fiestas.reduce((total, f) => total + (f.vistas || 0), 0);
   // Si la fiesta tiene flyer y la imagen carga, se muestra de fondo y translúcido
   const mostrarFlyer = Boolean(proxima?.imagenUri) && proxima.imagenUri !== flyerConError;
 
@@ -90,7 +84,7 @@ export default function HomeScreen({ navigation }) {
       }
     >
       <Text style={styles.saludo}>Hola,</Text>
-      <Text style={styles.email} numberOfLines={1}>{usuario?.email}</Text>
+      <Text style={styles.email} numberOfLines={1}>{perfil?.nombre || usuario?.email}</Text>
 
       <View style={styles.resumen}>
         <View style={styles.dato}>
@@ -101,13 +95,17 @@ export default function HomeScreen({ navigation }) {
           <Text style={[styles.datoNumero, styles.datoApagado]}>{cantidadFinalizadas}</Text>
           <Text style={styles.datoTexto}>Finalizadas</Text>
         </View>
+        <View style={styles.dato}>
+          <Text style={styles.datoNumero}>{vistasTotales}</Text>
+          <Text style={styles.datoTexto}>Vistas</Text>
+        </View>
       </View>
 
       <Text style={styles.seccion}>Próxima fiesta</Text>
       {proxima ? (
         <Pressable
           onPress={() => irAlDetalle(proxima)}
-          style={[styles.hero, { borderColor: colorProxima, shadowColor: colorProxima }]}
+          style={styles.hero}
         >
           {mostrarFlyer ? (
             <ImageBackground
@@ -117,11 +115,11 @@ export default function HomeScreen({ navigation }) {
               onError={() => setFlyerConError(proxima.imagenUri)}
             />
           ) : null}
-          <Text style={[styles.heroNombre, { color: colorProxima }]}>{proxima.nombre}</Text>
+          <Text style={styles.heroNombre}>{proxima.nombre}</Text>
           <Text style={styles.heroTematica}>{proxima.tematica}</Text>
-          <Text style={styles.heroFecha}>{formatearFecha(proxima.fecha)}</Text>
+          <Text style={[styles.heroFecha, { color: colorProxima }]}>{formatearFecha(proxima.fecha)}</Text>
           <Countdown fecha={proxima.fecha} color={colorProxima} />
-          <Text style={styles.heroLink}>Ver detalle →</Text>
+          <Text style={styles.heroLink}>Ver detalle</Text>
         </Pressable>
       ) : (
         <View style={styles.vacio}>
@@ -171,12 +169,14 @@ const styles = StyleSheet.create({
   },
   saludo: {
     color: theme.colors.secondary,
-    fontSize: 16,
+    fontSize: 15,
   },
   email: {
     color: theme.colors.text,
-    fontSize: 22,
-    fontWeight: 'bold',
+    fontSize: 30,
+    lineHeight: 35,
+    fontWeight: '800',
+    letterSpacing: -0.4,
   },
   resumen: {
     flexDirection: 'row',
@@ -186,74 +186,75 @@ const styles = StyleSheet.create({
   dato: {
     flex: 1,
     backgroundColor: theme.colors.card,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     padding: 14,
     alignItems: 'center',
   },
   datoNumero: {
-    color: theme.colors.accent,
+    color: theme.colors.text,
     fontSize: 28,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   datoApagado: {
     color: theme.colors.secondary,
   },
   datoTexto: {
     color: theme.colors.secondary,
-    fontSize: 12,
-    textTransform: 'uppercase',
+    fontSize: 13,
     marginTop: 2,
   },
   seccion: {
-    color: theme.colors.secondary,
-    fontSize: 14,
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    color: theme.colors.text,
+    fontSize: 18,
+    fontWeight: '700',
     marginTop: 28,
     marginBottom: 10,
   },
   hero: {
     backgroundColor: theme.colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: theme.radius.lg,
     padding: 20,
-    shadowOpacity: 0.6,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
+    overflow: 'hidden',
   },
   heroFlyer: {
-    borderRadius: 15,
-    opacity: 0.3,
+    borderRadius: theme.radius.lg,
+    opacity: 0.25,
   },
   heroNombre: {
-    fontSize: 30,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    textTransform: 'uppercase',
-    textAlign: 'center',
+    color: theme.colors.text,
+    fontSize: 26,
+    lineHeight: 31,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
   heroTematica: {
     color: theme.colors.secondary,
-    textAlign: 'center',
+    fontSize: 15,
     marginTop: 4,
   },
   heroFecha: {
-    color: theme.colors.text,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginTop: 8,
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 10,
     marginBottom: 16,
   },
   heroLink: {
-    color: theme.colors.secondary,
-    textAlign: 'right',
+    color: theme.colors.accent,
+    fontWeight: '600',
     marginTop: 12,
+  },
+  skeletonResumen: {
+    height: 76,
+    borderRadius: theme.radius.md,
+    marginBottom: 20,
+  },
+  skeletonHero: {
+    height: 220,
+    borderRadius: theme.radius.lg,
   },
   vacio: {
     backgroundColor: theme.colors.card,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     padding: 16,
   },
   vacioTexto: {

@@ -2,39 +2,95 @@
   "expo": {
     "name": "FiestaApp",
     "slug": "fiestaapp",
+    "scheme": "fiestaapp",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F1522",
+    "primaryColor": "#9DB7FF",
+    "description": "Calendario de fiestas de tu zona: preventas, ubicación, clima y recordatorios.",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "ar.fiestaapp.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "FiestaApp usa tu ubicación para mostrarte las fiestas cerca tuyo y para marcar dónde es una fiesta.",
+        "NSPhotoLibraryUsageDescription": "FiestaApp usa tus fotos solo cuando elegís un flyer para tu fiesta.",
+        "NSCameraUsageDescription": "FiestaApp usa la cámara solo cuando sacás una foto para el flyer de tu fiesta."
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          }
+        ]
+      }
     },
     "android": {
+      "package": "ar.fiestaapp.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0B0B0F",
+        "backgroundColor": "#0F1522",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F1522"
+        }
+      ],
+      [
         "expo-image-picker",
         {
-          "photosPermission": "FiestaApp usa tus fotos para el flyer de la fiesta",
-          "cameraPermission": "FiestaApp usa la cámara para sacar la foto del flyer",
+          "photosPermission": "FiestaApp usa tus fotos solo cuando elegís un flyer para tu fiesta.",
+          "cameraPermission": "FiestaApp usa la cámara solo cuando sacás una foto para el flyer de tu fiesta.",
           "microphonePermission": false
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "FiestaApp usa tu ubicación para marcar dónde es la fiesta"
+          "locationWhenInUsePermission": "FiestaApp usa tu ubicación para mostrarte las fiestas cerca tuyo y para marcar dónde es una fiesta.",
+          "isAndroidBackgroundLocationEnabled": false
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#9DB7FF"
+        }
+      ],
+      "expo-font"
     ]
   }
 }

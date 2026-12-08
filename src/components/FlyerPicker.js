@@ -1,19 +1,24 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { Text } from './Tipografia';
 import CustomButton from './CustomButton';
 import { elegirDeGaleria, sacarFoto } from '../services/imageService';
 import { theme } from '../theme';
 
 export default function FlyerPicker({ valor, onCambiar, color = theme.colors.accent }) {
   const [error, setError] = useState('');
+  const [procesando, setProcesando] = useState(false);
 
   async function elegir(funcion) {
     setError('');
+    setProcesando(true);
     try {
       const uri = await funcion();
       if (uri) onCambiar(uri);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'No se pudo cargar la imagen. Probá con otra.');
+    } finally {
+      setProcesando(false);
     }
   }
 
@@ -27,12 +32,21 @@ export default function FlyerPicker({ valor, onCambiar, color = theme.colors.acc
         </View>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {procesando ? (
+        <ActivityIndicator color={theme.colors.accent} style={styles.cargando} />
+      ) : null}
       <CustomButton
         titulo="Elegir de la galería"
         variante="secundario"
         onPress={() => elegir(elegirDeGaleria)}
+        deshabilitado={procesando}
       />
-      <CustomButton titulo="Sacar foto" variante="secundario" onPress={() => elegir(sacarFoto)} />
+      <CustomButton
+        titulo="Sacar foto"
+        variante="secundario"
+        onPress={() => elegir(sacarFoto)}
+        deshabilitado={procesando}
+      />
       {valor ? (
         <CustomButton titulo="Quitar flyer" variante="peligro" onPress={() => onCambiar(null)} />
       ) : null}
@@ -47,7 +61,7 @@ const styles = StyleSheet.create({
   vistaPrevia: {
     width: 160,
     height: 200,
-    borderRadius: 12,
+    borderRadius: theme.radius.md,
     alignSelf: 'center',
     marginBottom: 8,
   },
@@ -60,6 +74,9 @@ const styles = StyleSheet.create({
   },
   vacioTexto: {
     color: theme.colors.secondary,
+  },
+  cargando: {
+    marginVertical: 8,
   },
   error: {
     color: theme.colors.error,

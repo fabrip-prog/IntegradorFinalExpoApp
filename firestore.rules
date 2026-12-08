@@ -2,14 +2,106 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Reglas para la colección de fiestas
+
+    function logueado() {
+      return request.auth != null;
+    }
+
+    // Rol guardado en usuarios/{uid}. Sin perfil cuenta como asistente.
+    function miRol() {
+      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return exists(ruta) ? get(ruta).data.rol : 'asistente';
+    }
+
+    function esAdmin() {
+      return logueado() && miRol() == 'admin';
+    }
+
+    function puedePublicar() {
+      return logueado() && miRol() in ['productor', 'admin'];
+    }
+
+    function soloCambian(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // Perfiles de usuario
+    match /usuarios/{uid} {
+      // Cada uno lee el suyo; el admin lee todos para el panel
+      allow read: if logueado() && (request.auth.uid == uid || esAdmin());
+
+      // Al registrarse, todos son asistentes
+      allow create: if logueado()
+                    && request.auth.uid == uid
+                    && request.resource.data.rol == 'asistente';
+
+      // Cada uno edita su perfil (nombre, zona, solicitud, avisos) pero no su rol.
+      // El admin puede cambiar el rol de cualquiera.
+      allow update: if esAdmin()
+                    || (logueado()
+                        && request.auth.uid == uid
+                        && request.resource.data.rol == resource.data.rol
+                        && request.resource.data.get('bloqueados', {}).size() <= 200);
+
+      // Cada uno puede borrar su propio perfil (borrado de cuenta desde la app)
+      allow delete: if logueado() && request.auth.uid == uid;
+    }
+
+    // Fiestas
     match /fiestas/{fiestaId} {
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update: if request.auth != null 
-                    && resource.data.userId == request.auth.uid 
-                    && request.resource.data.userId == resource.data.userId;
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      // Las publicadas las ve cualquier usuario logueado; los borradores, solo su dueño
+      allow read: if logueado()
+                  && (resource.data.publicada == true
+                      || resource.data.userId == request.auth.uid
+                      || esAdmin());
+
+      // Solo productores (o admin) crean, y siempre a su nombre
+      allow create: if puedePublicar()
+                    && request.resource.data.userId == request.auth.uid;
+
+      // El dueño edita su fiesta, sin poder pasarla a otro usuario.
+      // El admin solo puede despublicarla (moderación).
+      // Cualquiera puede sumar una vista, de a una.
+      allow update: if (puedePublicar()
+                        && resource.data.userId == request.auth.uid
+                        && request.resource.data.userId == resource.data.userId)
+                    || (esAdmin() && soloCambian(['publicada', 'moderada']))
+                    || (logueado()
+                        && soloCambian(['vistas'])
+                        && request.resource.data.vistas == resource.data.get('vistas', 0) + 1);
+
+      // El dueño o el admin pueden borrarla
+      allow delete: if logueado()
+                    && (resource.data.userId == request.auth.uid || esAdmin());
+    }
+
+    // "Voy": asistencias/{fiestaId}_{uid}
+    match /asistencias/{asistenciaId} {
+      // El que se anotó y el productor de la fiesta. Si no existe, se puede consultar.
+      allow read: if logueado()
+                  && (resource == null
+                      || resource.data.userId == request.auth.uid
+                      || resource.data.duenioId == request.auth.uid);
+
+      // Uno solo se anota a sí mismo, con el id correcto y el dueño real de la fiesta
+      allow create: if logueado()
+                    && request.resource.data.userId == request.auth.uid
+                    && asistenciaId == request.resource.data.fiestaId + '_' + request.auth.uid
+                    && get(/databases/$(database)/documents/fiestas/$(request.resource.data.fiestaId)).data.userId
+                       == request.resource.data.duenioId;
+
+      // Lo borra quien se anotó, o el productor al borrar su cuenta
+      allow delete: if logueado()
+                    && (resource.data.userId == request.auth.uid
+                        || resource.data.duenioId == request.auth.uid);
+      allow update: if false;
+    }
+
+    // Reportes de fiestas: cualquiera reporta, solo el admin los ve y resuelve
+    match /reportes/{reporteId} {
+      allow create: if logueado() && request.resource.data.userId == request.auth.uid;
+      allow read, delete: if esAdmin();
+      allow update: if false;
     }
 
     // Cualquier otra ruta denegada

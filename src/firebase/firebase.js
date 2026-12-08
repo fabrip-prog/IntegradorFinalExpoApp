@@ -17,15 +17,18 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
+// Si falta el .env (o las variables en EAS) la app muestra un aviso claro en lugar de cerrarse
+export const configuracionCompleta = Object.values(firebaseConfig).every(Boolean);
+
+const app = configuracionCompleta ? initializeApp(firebaseConfig) : null;
 
 // En el celular la sesión se guarda con AsyncStorage para que no se pierda
 // al recargar la app. En web Firebase ya la guarda solo en el navegador.
-export const auth =
-  Platform.OS === 'web'
-    ? getAuth(app)
-    : initializeAuth(app, {
-        persistence: getReactNativePersistence(AsyncStorage),
-      });
+function crearAuth() {
+  if (!app) return null;
+  if (Platform.OS === 'web') return getAuth(app);
+  return initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+}
 
-export const db = getFirestore(app);
+export const auth = crearAuth();
+export const db = app ? getFirestore(app) : null;

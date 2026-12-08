@@ -5,6 +5,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
+  orderBy,
   query,
   serverTimestamp,
   Timestamp,
@@ -57,6 +59,7 @@ function formatearFiestaDoc(docSnap) {
  * @returns {Promise<Object>} Fiesta creada con su id y fecha como Date.
  */
 export async function crearFiesta(uid, datos) {
+  // datos puede traer productorNombre para mostrar quién organiza la fiesta
   const { id: _id, userId: _userId, creadaEn: _creadaEn, ...restoDatos } = datos;
 
   const fechaTimestamp = dateATimestamp(restoDatos.fecha) || Timestamp.fromDate(new Date());
@@ -103,6 +106,31 @@ export async function obtenerFiestasDeUsuario(uid) {
 }
 
 /**
+ * Obtiene las fiestas publicadas por todos los productores entre dos fechas.
+ * Si se pasa una zona, solo trae las de esa zona.
+ * Firestore pide un índice compuesto para esta consulta: la primera vez que se
+ * usa, el error trae un link para crearlo con un clic (ver README).
+ * @param {{zona?: string|null, desde: Date, hasta?: Date|null}} filtros
+ * @returns {Promise<Array<Object>>} Fiestas ordenadas por fecha.
+ */
+export async function obtenerFiestasPublicadas({ zona = null, desde, hasta = null }) {
+  const condiciones = [where('publicada', '==', true)];
+  if (zona) condiciones.push(where('zona', '==', zona));
+  condiciones.push(where('fecha', '>=', Timestamp.fromDate(desde)));
+  if (hasta) condiciones.push(where('fecha', '<', Timestamp.fromDate(hasta)));
+
+  const consulta = query(collection(db, COLECCION_FIESTAS), ...condiciones, orderBy('fecha'));
+  try {
+    const snapshot = await getDocs(consulta);
+    return snapshot.docs.map(formatearFiestaDoc);
+  } catch (error) {
+    // En desarrollo se deja en la consola el link para crear el índice que falta
+    if (__DEV__) console.warn('obtenerFiestasPublicadas:', error?.message);
+    throw error;
+  }
+}
+
+/**
  * Obtiene los detalles de una fiesta específica por su ID.
  * @param {string} id - ID del documento de la fiesta.
  * @returns {Promise<Object|null>} Fiesta o null si no existe.
@@ -135,6 +163,14 @@ export async function actualizarFiesta(id, datos) {
 
   const docRef = doc(db, COLECCION_FIESTAS, id);
   await updateDoc(docRef, datosAActualizar);
+}
+
+/**
+ * Suma una vista a la fiesta. Lo hace cualquier usuario que abre el detalle
+ * (las reglas solo dejan tocar el campo vistas, de a uno).
+ */
+export function sumarVista(id) {
+  return updateDoc(doc(db, COLECCION_FIESTAS, id), { vistas: increment(1) });
 }
 
 /**
