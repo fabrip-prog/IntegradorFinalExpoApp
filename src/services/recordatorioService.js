@@ -7,14 +7,16 @@ import * as Notifications from 'expo-notifications';
 const CLAVE = (fiestaId) => `recordatorio:${fiestaId}`;
 const CANAL = 'recordatorios';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 async function prepararPermisos() {
   if (Platform.OS === 'android') {
@@ -50,6 +52,7 @@ function momentoDelAviso(fechaFiesta) {
  * Si el usuario no da permiso, no pasa nada (el "Voy" se guarda igual).
  */
 export async function programarRecordatorio(fiesta) {
+  if (Platform.OS === 'web') return false;
   try {
     if (!(fiesta.fecha instanceof Date)) return false;
     const aviso = momentoDelAviso(fiesta.fecha);
@@ -77,6 +80,7 @@ export async function programarRecordatorio(fiesta) {
 }
 
 export async function cancelarRecordatorio(fiestaId) {
+  if (Platform.OS === 'web') return;
   try {
     const id = await AsyncStorage.getItem(CLAVE(fiestaId));
     if (id) await Notifications.cancelScheduledNotificationAsync(id);
@@ -88,6 +92,7 @@ export async function cancelarRecordatorio(fiestaId) {
 
 /** Al cerrar sesión o borrar la cuenta: se cancelan todos los recordatorios de este celular. */
 export async function cancelarTodosLosRecordatorios() {
+  if (Platform.OS === 'web') return;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     const claves = await AsyncStorage.getAllKeys();

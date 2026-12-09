@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { createNavigationContainerRef, DarkTheme, NavigationContainer } from '@react-navigation/native';
-import * as Notifications from 'expo-notifications';
+import useNotificacionFiesta from './useNotificacionFiesta';
 import { useAuth } from '../context/AuthContext';
 import { useDialogo } from '../context/DialogoContext';
 import BienvenidaZonaScreen from '../screens/BienvenidaZonaScreen';
@@ -38,33 +38,10 @@ function useAvisoCambioDeRol() {
 
 const navegacion = createNavigationContainerRef();
 
-// Al tocar un recordatorio, se abre directo el detalle de esa fiesta
-function useAbrirFiestaDesdeNotificacion(hayUsuario) {
-  const respuesta = Notifications.useLastNotificationResponse();
-
-  useEffect(() => {
-    const fiestaId = respuesta?.notification?.request?.content?.data?.fiestaId;
-    if (!hayUsuario || !fiestaId) return undefined;
-    // Se espera a que el contenedor de navegación esté listo
-    const intento = setInterval(() => {
-      if (navegacion.isReady()) {
-        clearInterval(intento);
-        navegacion.navigate('FiestaDetail', { fiestaId });
-        Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
-      }
-    }, 150);
-    const limite = setTimeout(() => clearInterval(intento), 5000);
-    return () => {
-      clearInterval(intento);
-      clearTimeout(limite);
-    };
-  }, [respuesta, hayUsuario]);
-}
-
 export default function AppNavigator() {
   const { usuario, perfil, cargando } = useAuth();
   useAvisoCambioDeRol();
-  useAbrirFiestaDesdeNotificacion(Boolean(usuario) && !cargando);
+  useNotificacionFiesta(navegacion, Boolean(usuario) && !cargando);
 
   // Mientras Firebase confirma si hay sesión, no mostramos ninguna pantalla
   if (cargando) {
